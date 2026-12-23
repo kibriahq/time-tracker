@@ -1,47 +1,64 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
 type Event = { id: string; type: string; started_at: string; ended_at: string | null; event_date: string };
+type Hourly = {
+  hour: number;
+  date?: string;
+  productive: number;
+  personal: number;
+  waste: number;
+};
 
 const TYPES = ["productive", "personal", "waste"] as const;
 const COLORS: Record<string, string> = { productive: "#22c55e", personal: "#9ca3af", waste: "#ef4444" };
+const LABELS: Record<string, string> = { productive: "Productive", personal: "Personal", waste: "Waste" };
 
 export default function Home() {
   const [active, setActive] = useState<Event | null>(null);
-  const [events, setEvents] = useState<Event[]>([]);
+  const [hours, setHours] = useState<Hourly[]>(() =>
+    Array.from({ length: 24 }, (_, h) => ({ hour: h, productive: 0, personal: 0, waste: 0 })),
+  );
   const [now, setNow] = useState(0);
-  useEffect(() => { setNow(Date.now()); }, []);
 
-  const load = async () => {
-    const a = await fetch("/api/events/active").then((r) => r.json());
+  const refresh = async () => {
+    const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
     setActive(a);
-    const all = await fetch("/api/events").then((r) => r.json()).catch(() => []);
-    // fallback: fetch today events via same endpoint? We'll just use active
+    const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
+    if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
+      setHours(data);
+    }
   };
 
   useEffect(() => {
-    load();
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const tick = () => {
+      setNow(Date.now());
+      void refresh();
+    };
+    tick();
+    const t = setInterval(tick, 10000);
     return () => clearInterval(t);
   }, []);
 
   const press = async (type: string) => {
-    const res = await fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type }) });
-    const ev = await res.json();
-    setActive(ev);
+    const res = await fetch("/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type }),
+    });
+    setActive(await res.json());
+    void refresh();
   };
 
   const elapsed = active ? Math.floor((now - new Date(active.started_at).getTime()) / 1000) : 0;
-
-  // build 24 bars
-  const bars = Array.from({ length: 24 }, (_, h) => ({ hour: h, productive: 0, personal: 0, waste: 0 }));
+  const sum = (t: string) => hours.reduce((s, h) => s + (Number((h as Record<string, unknown>)[t]) || 0), 0);
 
   return (
     <main className="p-6 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
       <div className="mb-4">
-        <p>Active: {active ? `${active.type} - ${elapsed}s` : "none"}</p>
+        <p>Active: {active ? `${active.type} - ${Math.floor(elapsed / 60)}m ${elapsed % 60}s` : "none"}</p>
       </div>
       <div className="flex gap-2 mb-6">
         {TYPES.map((t) => (
@@ -50,14 +67,30 @@ export default function Home() {
           </button>
         ))}
       </div>
+      <div className="flex gap-4 text-sm mb-2">
+        {TYPES.map((t) => (
+          <span key={t} className="flex items-center gap-1">
+            <span className="inline-block w-3 h-3 rounded" style={{ background: COLORS[t] }} />
+            {LABELS[t]} ({sum(t).toFixed(0)}m)
+          </span>
+        ))}
+        <span>Total: {(TYPES.reduce((s, t) => s + sum(t), 0)).toFixed(0)}m</span>
+      </div>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={bars}>
-            <XAxis dataKey="hour" />
+          <BarChart data={hours}>
+            <XAxis dataKey="hour" tickFormatter={(h) => `${h}:00`} />
+            <Tooltip
+              formatter={(v) => `${Number(v).toFixed(0)}m`}
+              labelFormatter={(l) => {
+                const d = (hours.find((h) => h.hour === Number(l)) as Hourly | undefined)?.date;
+                return d ?? `${l}:00`;
+              }}
+            />
             <YAxis domain={[0, 60]} />
-            <Tooltip />
+            <Tooltip formatter={(v) => `${Number(v).toFixed(0)}m`} />
             {TYPES.map((t) => (
-              <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} />
+              <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
             ))}
           </BarChart>
         </ResponsiveContainer>
