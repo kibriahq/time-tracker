@@ -79,7 +79,15 @@ export default function Home() {
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={hours}>
-            <XAxis dataKey="hour" tickFormatter={(h) => `${h}:00`} />
+            <XAxis dataKey="hour"
+              // tickFormatter={(h) => `${h}:00`}
+              tickFormatter={(h) => {
+                const period = h >= 12 ? "PM" : "AM";
+                const hour = h % 12 || 12;
+
+                return `${hour} ${period}`;
+              }}
+            />
             <Tooltip
               formatter={(v) => `${Number(v).toFixed(0)}m`}
               labelFormatter={(l) => {
