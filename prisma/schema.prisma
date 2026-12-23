@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Event {
+  id         BigInt   @id @default(autoincrement())
+  type       EventType
+  started_at DateTime @db.Timestamptz
+  ended_at   DateTime? @db.Timestamptz
+  event_date DateTime @db.Date
+
+  @@map("events")
+}
+
+enum EventType {
+  productive
+  personal
+  waste
+}
