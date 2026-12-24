@@ -67,11 +67,22 @@ export default function Home() {
     return h > 0 ? `${h}h ${m.toFixed(0)}m` : `${m.toFixed(0)}m`;
   };
 
+  const fmtActive = (total: number) => {
+    const s = Math.max(0, Math.floor(total));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (s < 60) return `${sec}s`;
+    if (h === 0) return `${m}m ${sec}s`;
+    if (m === 0 && sec === 0) return `${h}h`;
+    return `${h}h ${m}m ${sec}s`;
+  };
+
   return (
     <main className="p-6 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
       <div className="mb-4">
-        <p>Active: {active ? `${active.type} - ${Math.floor(elapsed / 60)}m ${elapsed % 60}s` : "none"}</p>
+        <p>Active: {active ? `${active.type} - ${fmtActive(elapsed)}` : "none"}</p>
       </div>
       <div className="flex gap-2 mb-6">
         {TYPES.map((t) => (
