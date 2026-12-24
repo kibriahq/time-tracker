@@ -23,12 +23,14 @@ export default function Home() {
   const [now, setNow] = useState(0);
 
   useEffect(() => {
+    console.log("hours", hours);
     const load = async () => {
       const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
       setActive(a);
       const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
       if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
         setHours(data);
+        console.log("data", data);
       }
     };
     load();
@@ -112,6 +114,7 @@ export default function Home() {
             {/* <Tooltip formatter={(v) => `${Number(v).toFixed(0)}m`} /> */}
             {TYPES.map((t) => (
               <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
+              // <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
             ))}
           </BarChart>
         </ResponsiveContainer>
