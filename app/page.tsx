@@ -61,6 +61,16 @@ export default function Home() {
   const elapsed = active ? Math.floor((now - new Date(active.started_at).getTime()) / 1000) : 0;
   const sum = (t: string) => hours.reduce((s, h) => s + (Number((h as Record<string, unknown>)[t]) || 0), 0);
 
+  const fmtLeft = (ts: number) => {
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    const s = Math.max(0, Math.floor((end.getTime() - ts) / 1000));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  };
+
   const fmt = (total: number) => {
     const h = Math.floor(total / 60);
     const m = total % 60;
@@ -80,7 +90,13 @@ export default function Home() {
 
   return (
     <main className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
+        <span className="flex flex-col items-center">
+          <span className="text-xl font-mono">{now > 0 ? fmtLeft(now) : "--:--:--"}</span>
+          <span className="text-sm text-gray-500">Time Left In Day</span>
+        </span>
+      </div>
       <div className="mb-4 flex items-center gap-2">
         <p>Active: {active ? `${active.type} - ${fmtActive(elapsed)}` : "none"}</p>
         <div className={`h-2 w-2 rounded-full`} style={{ background: active ? COLORS[active.type] : "none" }}></div>
