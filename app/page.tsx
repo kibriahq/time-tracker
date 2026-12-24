@@ -23,14 +23,12 @@ export default function Home() {
   const [now, setNow] = useState(0);
 
   useEffect(() => {
-    console.log("hours", hours);
     const load = async () => {
       const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
       setActive(a);
       const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
       if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
         setHours(data);
-        console.log("data", data);
       }
     };
     load();

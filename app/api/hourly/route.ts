@@ -45,19 +45,6 @@ export async function GET() {
     }
   }
 
-  console.log(
-    "start:",
-    start.toLocaleString("en-US", {
-      timeZone: "Asia/Dhaka",
-    }),
-  );
-  console.log(
-    "start:",
-    new Date(start.getTime() + 0 * 3600_000).toLocaleString("en-US", {
-      timeZone: "Asia/Dhaka",
-    }),
-  );
-
   return NextResponse.json(
     minutes.map((m, hour) => ({
       hour,
