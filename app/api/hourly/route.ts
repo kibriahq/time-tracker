@@ -7,6 +7,9 @@ const TZ = "Asia/Dhaka";
 export async function GET() {
   const now = new Date();
   const start = new Date(toZonedTime(now, TZ).setHours(0, 0, 0, 0));
+  
+  console.log('now:', now.toLocaleDateString(), now.toLocaleTimeString(), now.getTime());
+  console.log('start:', start.toLocaleDateString(), start.toLocaleTimeString(), start.getTime());
 
   const events = await prisma.event.findMany({
     where: { started_at: { gte: start } },
