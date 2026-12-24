@@ -96,7 +96,7 @@ export default function Home() {
               }}
             />
             <YAxis domain={[0, 60]} />
-            <Tooltip formatter={(v) => `${Number(v).toFixed(0)}m`} />
+            {/* <Tooltip formatter={(v) => `${Number(v).toFixed(0)}m`} /> */}
             {TYPES.map((t) => (
               <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
             ))}
