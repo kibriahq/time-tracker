@@ -81,8 +81,9 @@ export default function Home() {
   return (
     <main className="p-6 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
-      <div className="mb-4">
+      <div className="mb-4 flex items-center gap-2">
         <p>Active: {active ? `${active.type} - ${fmtActive(elapsed)}` : "none"}</p>
+        <div className={`h-2 w-2 rounded-full`} style={{ background: active ? COLORS[active.type] : "none" }}></div>
       </div>
       <div className="flex gap-2 mb-6">
         {TYPES.map((t) => (
