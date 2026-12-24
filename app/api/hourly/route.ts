@@ -1,12 +1,24 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { toZonedTime } from "date-fns-tz";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
 
 const TZ = "Asia/Dhaka";
 
 export async function GET() {
   const now = new Date();
-  const start = new Date(toZonedTime(now, TZ).setHours(0, 0, 0, 0));
+
+  const dhakaDate = toZonedTime(now, TZ);
+
+  const start = fromZonedTime(
+    new Date(
+      dhakaDate.getFullYear(),
+      dhakaDate.getMonth(),
+      dhakaDate.getDate(),
+      0 ,0, 0, 0,
+    ),
+    TZ,
+  );
+  // const start = new Date(toZonedTime(now, TZ).setHours(0, 0, 0, 0));
 
   const events = await prisma.event.findMany({
     where: { started_at: { gte: start } },
