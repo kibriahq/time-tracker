@@ -105,7 +105,7 @@ export default function Home() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={hours}>
             <XAxis dataKey="hour"
-              // tickFormatter={(h) => `${h}:00`}
+              // tickFormatter={(h) => `${h}:00`} // 24 hour format
               tickFormatter={(h) => {
                 const period = h >= 12 ? "PM" : "AM";
                 const hour = h % 12 || 12;
@@ -121,10 +121,8 @@ export default function Home() {
               }}
             />
             <YAxis domain={[0, 60]} />
-            {/* <Tooltip formatter={(v) => `${Number(v).toFixed(0)}m`} /> */}
             {TYPES.map((t) => (
               <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
-              // <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
             ))}
           </BarChart>
         </ResponsiveContainer>
