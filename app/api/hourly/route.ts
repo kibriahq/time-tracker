@@ -6,18 +6,13 @@ const TZ = "Asia/Dhaka";
 
 export async function GET() {
   const now = new Date();
-  // const start = new Date(toZonedTime(now, TZ).setHours(0, 0, 0, 0));
-  const start = new Date(now.setHours(0, 0, 0, 0));
+  const start = new Date(toZonedTime(now, TZ).setHours(0, 0, 0, 0));
   
-  console.log('now:', now.toLocaleDateString(), now.toLocaleTimeString(), now.getTime());
-  console.log('start:', start.toLocaleDateString(), start.toLocaleTimeString(), start.getTime());
-
   const events = await prisma.event.findMany({
     where: { started_at: { gte: start } },
     orderBy: { started_at: "asc" },
   });
-  console.log('events:')
-  console.log(events)
+
   const minutes = Array.from({ length: 24 }, () => ({ productive: 0, personal: 0, waste: 0 }));
   for (const ev of events) {
     const startMs = Math.max(ev.started_at.getTime(), start.getTime());
@@ -33,6 +28,10 @@ export async function GET() {
       cursor = nextHour;
     }
   }
+
+  console.log('start:', start);
+  console.log('start:', new Date(start.getTime() + 0 * 3600_000));
+
   return NextResponse.json(
     minutes.map((m, hour) => ({
       hour,
