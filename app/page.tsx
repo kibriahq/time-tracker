@@ -85,21 +85,24 @@ export default function Home() {
         <p>Active: {active ? `${active.type} - ${fmtActive(elapsed)}` : "none"}</p>
         <div className={`h-2 w-2 rounded-full`} style={{ background: active ? COLORS[active.type] : "none" }}></div>
       </div>
-      <div className="flex gap-2 mb-6">
+      <div className="grid grid-cols-3 sm:flex gap-2 mb-6">
         {TYPES.map((t) => (
           <button key={t} onClick={() => press(t)} className="px-4 py-2 rounded text-white" style={{ background: COLORS[t] }}>
             {t}
           </button>
         ))}
       </div>
-      <div className="flex gap-4 text-sm mb-2">
+      <div className="grid grid-cols-2 sm:flex gap-2 sm:gap-4 text-sm mb-3 sm:mb-2">
         {TYPES.map((t) => (
           <span key={t} className="flex items-center gap-1">
             <span className="inline-block w-3 h-3 rounded" style={{ background: COLORS[t] }} />
             {LABELS[t]} ({fmt(sum(t))})
           </span>
         ))}
-        <span>Total: {fmt(TYPES.reduce((s, t) => s + sum(t), 0))}</span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded bg-linear-to-br from-[#22c55e] via-[#9ca3af] to-[#ef4444]"/>
+          Total: {fmt(TYPES.reduce((s, t) => s + sum(t), 0))}
+        </span>
       </div>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
