@@ -20,7 +20,7 @@ export default function Home() {
   const [hours, setHours] = useState<Hourly[]>(() =>
     Array.from({ length: 24 }, (_, h) => ({ hour: h, productive: 0, personal: 0, waste: 0 })),
   );
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
 
   const refresh = async () => {
     const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
@@ -32,13 +32,14 @@ export default function Home() {
   };
 
   useEffect(() => {
-    const tick = () => {
-      setNow(Date.now());
-      void refresh();
+    setNow(Date.now());
+    void refresh();
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    const tRefresh = setInterval(() => void refresh(), 60 * 1000);
+    return () => {
+      clearInterval(t);
+      clearInterval(tRefresh);
     };
-    tick();
-    const t = setInterval(tick, 60 * 1000);
-    return () => clearInterval(t);
   }, []);
 
   const press = async (type: string) => {
