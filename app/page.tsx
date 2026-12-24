@@ -120,7 +120,7 @@ export default function Home() {
                 return d ?? `${l}:00`;
               }}
             />
-            <YAxis domain={[0, 15, 30, 45, 60]} />
+            <YAxis domain={[0, 60]} />
             {TYPES.map((t) => (
               <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
             ))}
