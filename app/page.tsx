@@ -20,25 +20,23 @@ export default function Home() {
   const [hours, setHours] = useState<Hourly[]>(() =>
     Array.from({ length: 24 }, (_, h) => ({ hour: h, productive: 0, personal: 0, waste: 0 })),
   );
-  const [now, setNow] = useState(() => Date.now());
-
-  const refresh = async () => {
-    const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
-    setActive(a);
-    const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
-    if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
-      setHours(data);
-    }
-  };
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
-    setNow(Date.now());
-    void refresh();
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    const tRefresh = setInterval(() => void refresh(), 60 * 1000);
+    const load = async () => {
+      const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
+      setActive(a);
+      const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
+      if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
+        setHours(data);
+      }
+    };
+    load();
+    const refreshTimer = setInterval(load, 60 * 1000);
+    const clockTimer = setInterval(() => setNow(Date.now()), 1000);
     return () => {
-      clearInterval(t);
-      clearInterval(tRefresh);
+      clearInterval(refreshTimer);
+      clearInterval(clockTimer);
     };
   }, []);
 
@@ -49,7 +47,15 @@ export default function Home() {
       body: JSON.stringify({ type }),
     });
     setActive(await res.json());
-    void refresh();
+    const load = async () => {
+      const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
+      setActive(a);
+      const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
+      if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
+        setHours(data);
+      }
+    };
+    void load();
   };
 
   const elapsed = active ? Math.floor((now - new Date(active.started_at).getTime()) / 1000) : 0;
