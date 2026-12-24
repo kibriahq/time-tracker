@@ -14,14 +14,20 @@ export async function GET() {
       dhakaDate.getFullYear(),
       dhakaDate.getMonth(),
       dhakaDate.getDate(),
-      0 ,0, 0, 0,
+      0,
+      0,
+      0,
+      0,
     ),
     TZ,
   );
   // const start = new Date(toZonedTime(now, TZ).setHours(0, 0, 0, 0));
 
   const events = await prisma.event.findMany({
-    where: { started_at: { gte: start } },
+    where: {
+      // Include any event that overlaps with today
+      OR: [{ ended_at: null }, { ended_at: { gt: start } }],
+    },
     orderBy: { started_at: "asc" },
   });
 
@@ -30,18 +36,23 @@ export async function GET() {
     personal: 0,
     waste: 0,
   }));
+
+  const HOUR = 3600_000;
+  const nowMs = now.getTime();
+
   for (const ev of events) {
     const startMs = Math.max(ev.started_at.getTime(), start.getTime());
-    const endMs = ev.ended_at ? ev.ended_at.getTime() : Date.now();
-    if (endMs <= startMs) continue;
+    const endMs = Math.min(ev.ended_at?.getTime() ?? nowMs, nowMs);
 
     let cursor = startMs;
     while (cursor < endMs) {
-      const nextHour = Math.min(new Date(cursor).getTime() + 3600_000, endMs);
-      const date = new Date(toZonedTime(new Date(cursor), TZ));
-      const slot = minutes[date.getHours() % 24];
-      slot[ev.type] += (nextHour - cursor) / 60000;
-      cursor = nextHour;
+      // "start" is Dhaka midnight, so the offset from it gives the local hour
+      const hour = Math.floor((cursor - start.getTime()) / HOUR);
+      const hourEnd = start.getTime() + (hour + 1) * HOUR;
+      const next = Math.min(hourEnd, endMs);
+
+      minutes[hour][ev.type] += (next - cursor) / 60000;
+      cursor = next;
     }
   }
 
