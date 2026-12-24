@@ -61,6 +61,12 @@ export default function Home() {
   const elapsed = active ? Math.floor((now - new Date(active.started_at).getTime()) / 1000) : 0;
   const sum = (t: string) => hours.reduce((s, h) => s + (Number((h as Record<string, unknown>)[t]) || 0), 0);
 
+  const fmt = (total: number) => {
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return h > 0 ? `${h}h ${m.toFixed(0)}m` : `${m.toFixed(0)}m`;
+  };
+
   return (
     <main className="p-6 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
@@ -78,10 +84,10 @@ export default function Home() {
         {TYPES.map((t) => (
           <span key={t} className="flex items-center gap-1">
             <span className="inline-block w-3 h-3 rounded" style={{ background: COLORS[t] }} />
-            {LABELS[t]} ({sum(t).toFixed(0)}m)
+            {LABELS[t]} ({fmt(sum(t))})
           </span>
         ))}
-        <span>Total: {(TYPES.reduce((s, t) => s + sum(t), 0)).toFixed(0)}m</span>
+        <span>Total: {fmt(TYPES.reduce((s, t) => s + sum(t), 0))}</span>
       </div>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
