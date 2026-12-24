@@ -119,6 +119,20 @@ export default function Home() {
                 const d = (hours.find((h) => h.hour === Number(l)) as Hourly | undefined)?.date;
                 return d ?? `${l}:00`;
               }}
+              itemSorter={(item) => TYPES.indexOf(item.dataKey as (typeof TYPES)[number])}
+              contentStyle={{
+                backgroundColor: "#111827",
+                border: "1px solid #374151",
+                borderRadius: 8,
+                padding: "8px 12px",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
+              }}
+              // Title text
+              labelStyle={{ color: "#9ca3af", fontSize: 12, marginBottom: 4 }}
+              // Value rows
+              itemStyle={{ color: "#f9fafb", fontSize: 14, padding: 0 }}
+              // Hover highlight behind the bar (for LineChart use: { stroke: "#6b7280" })
+              cursor={{ fill: "rgba(107, 114, 128, 0.15)" }}
             />
             <YAxis domain={[0, 60]} />
             {TYPES.map((t) => (
