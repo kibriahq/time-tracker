@@ -37,7 +37,7 @@ export default function Home() {
       void refresh();
     };
     tick();
-    const t = setInterval(tick, 1000);
+    const t = setInterval(tick, 60 * 1000);
     return () => clearInterval(t);
   }, []);
 
