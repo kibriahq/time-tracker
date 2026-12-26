@@ -27,7 +27,10 @@ export async function POST(req: Request) {
   if (active) {
     // same button pressed again: return ongoing
     if (active.type === type) {
-      return NextResponse.json(active);
+      return NextResponse.json({
+        ...active,
+        id: active.id.toString(),
+      });
     }
     await prisma.event.update({ where: { id: active.id }, data: { ended_at: now } });
   }
