@@ -91,7 +91,7 @@ export function getReportPeriod(range: ReportRange, anchorDateStr: string) {
   }
 
   if (range === "weekly") {
-    const weekStartCal = startOfWeek(anchorCal, { weekStartsOn: 1 });
+    const weekStartCal = startOfWeek(anchorCal, { weekStartsOn: 6 }); // 1 for Sunday, 6 for Saturday
     const weekEndCal = addDays(weekStartCal, 6);
     const startDateStr = format(weekStartCal, "yyyy-MM-dd");
     const endDateStr = format(weekEndCal, "yyyy-MM-dd");
