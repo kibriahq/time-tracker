@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { eventBarchartFormatter } from "@/utils/event-barchart-formatter";
+import useAuth from "@/hooks/useAuth";
 
 type Event = { id: string; type: string; started_at: string; ended_at: string | null; event_date: string };
 type Hourly = {
@@ -23,13 +24,15 @@ export default function Home() {
   );
   const [now, setNow] = useState(0);
 
+  useAuth();
+
   useEffect(() => {
     const load = async () => {
       const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
       setActive(a);
       const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
       const formattedData = eventBarchartFormatter(data);
-      
+
       if (Array.isArray(data)) {
         if (Array.isArray(formattedData) && formattedData.length === 24 && formattedData.every((h: Hourly) => typeof h.hour === "number")) {
           setHours(formattedData);
