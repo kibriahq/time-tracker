@@ -238,7 +238,7 @@ export default function Reports() {
 
   return (
     <main className="p-6 max-w-4xl w-full mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+      <div className="flex flex-col min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between gap-3 mb-5">
         <h1 className="text-2xl font-bold">Reports</h1>
         <div className="inline-flex rounded-lg border border-gray-500/30 p-1 self-start">
           {RANGES.map((item) => {
@@ -260,7 +260,7 @@ export default function Reports() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 p-3 rounded-lg border border-gray-500/20">
+      <div className="flex flex-col min-[547px]:flex-row flex-wrap items-center justify-between gap-3 mb-6 p-3 rounded-lg border border-gray-500/20">
         <div className="flex items-center gap-2">
           <button
             onClick={() => shiftPeriod(-1)}
