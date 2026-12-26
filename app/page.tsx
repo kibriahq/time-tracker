@@ -108,7 +108,7 @@ export default function Home() {
       </div>
       <div className="grid grid-cols-3 sm:flex gap-2 mb-6">
         {TYPES.map((t) => (
-          <button key={t} onClick={() => press(t)} className="px-4 py-2 rounded text-white" style={{ background: COLORS[t] }}>
+          <button key={t} onClick={() => press(t)} className="px-4 py-2 rounded text-white capitalize text-sm" style={{ background: COLORS[t] }}>
             {t}
           </button>
         ))}
