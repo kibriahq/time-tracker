@@ -1,15 +1,23 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, type BarShapeProps } from "recharts";
 import { eventBarchartFormatter, type EventType, type Hourly } from "@/utils/event-barchart-formatter";
 import { TZ } from "@/utils/time";
 import useAuth from "@/hooks/useAuth";
 
-type Event = { id: string; type: string; started_at: string; ended_at: string | null; event_date: string };
+type Event = { id: string; type: EventType; started_at: string; ended_at: string | null; event_date: string };
 
 const TYPES: readonly EventType[] = ["productive", "personal", "waste"];
 const COLORS: Record<EventType, string> = { productive: "#22c55e", personal: "#9ca3af", waste: "#ef4444" };
 const LABELS: Record<EventType, string> = { productive: "Productive", personal: "Personal", waste: "Waste" };
+const EMPTY_HOURS: Hourly[] = Array.from({ length: 24 }, (_, h) => ({
+  hour: h,
+  productive: 0,
+  personal: 0,
+  waste: 0,
+  maxEnd: 0,
+  segments: [],
+}));
 
 const fmtClock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", {
@@ -109,63 +117,71 @@ function TimelineTooltip({ active, payload }: TimelineTooltipProps) {
 const fetchDashboardData = async () => {
   const [activeEvent, rawEvents] = await Promise.all([
     fetch("/api/events/active").then((r) => r.json()).catch(() => null),
-    fetch("/api/hourly").then((r) => r.json()).catch(() => []),
+    fetch("/api/events/today").then((r) => r.json()).catch(() => []),
   ]);
-  const formatted = Array.isArray(rawEvents) ? eventBarchartFormatter(rawEvents) : null;
-  return { activeEvent, formatted };
+  return {
+    activeEvent: activeEvent as Event | null,
+    rawEvents: Array.isArray(rawEvents) ? (rawEvents as Event[]) : [],
+  };
 };
 
 export default function Home() {
   const [active, setActive] = useState<Event | null>(null);
-  const [hours, setHours] = useState<Hourly[]>(() =>
-    Array.from({ length: 24 }, (_, h) => ({
-      hour: h,
-      productive: 0,
-      personal: 0,
-      waste: 0,
-      maxEnd: 0,
-      segments: [],
-    })),
-  );
+  const [events, setEvents] = useState<Event[]>([]);
   const [now, setNow] = useState(0);
 
   useAuth();
 
   const applyDashboardData = useCallback(
-    ({ activeEvent, formatted }: Awaited<ReturnType<typeof fetchDashboardData>>) => {
+    ({ activeEvent, rawEvents }: Awaited<ReturnType<typeof fetchDashboardData>>) => {
+      setNow(Date.now());
       setActive(activeEvent);
-      if (formatted && formatted.length === 24 && formatted.every((h) => typeof h.hour === "number")) {
-        setHours(formatted);
-      }
+      setEvents(rawEvents);
     },
     [],
   );
 
   useEffect(() => {
     let cancelled = false;
-    const load = () => {
-      void fetchDashboardData().then((result) => {
-        if (!cancelled) applyDashboardData(result);
-      });
-    };
-    load();
-    const refreshTimer = setInterval(load, 60 * 1000);
+    void fetchDashboardData().then((result) => {
+      if (!cancelled) applyDashboardData(result);
+    });
     const clockTimer = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       cancelled = true;
-      clearInterval(refreshTimer);
       clearInterval(clockTimer);
     };
   }, [applyDashboardData]);
 
-  const press = async (type: string) => {
+  const hours = useMemo(() => {
+    if (now === 0) return EMPTY_HOURS;
+    const merged =
+      active && !events.some((ev) => ev.id === active.id)
+        ? [
+            ...events.map((ev) => (ev.ended_at === null ? { ...ev, ended_at: active.started_at } : ev)),
+            active,
+          ]
+        : events;
+    return eventBarchartFormatter(merged, new Date(now));
+  }, [events, active, now]);
+
+  const press = async (type: EventType) => {
     const res = await fetch("/api/events", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type }),
     });
-    setActive(await res.json());
-    void fetchDashboardData().then(applyDashboardData);
+    if (!res.ok) return;
+    const newEvent: Event = await res.json();
+    setNow((prev) => Math.max(prev, new Date(newEvent.started_at).getTime()));
+    setActive(newEvent);
+    setEvents((prev) => {
+      if (prev.some((ev) => ev.id === newEvent.id)) return prev;
+      return [
+        ...prev.map((ev) => (ev.ended_at === null ? { ...ev, ended_at: newEvent.started_at } : ev)),
+        newEvent,
+      ];
+    });
   };
 
   const elapsed = active ? Math.floor((now - new Date(active.started_at).getTime()) / 1000) : 0;
@@ -248,7 +264,7 @@ export default function Home() {
               cursor={{ fill: "rgba(107, 114, 128, 0.15)" }}
             />
             <YAxis domain={[0, 60]} />
-            <Bar dataKey="maxEnd" shape={TimelineBarShape} />
+            <Bar dataKey="maxEnd" shape={TimelineBarShape} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
