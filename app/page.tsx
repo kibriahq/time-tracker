@@ -94,7 +94,7 @@ export default function Home() {
   };
 
   return (
-    <main className="p-6 max-w-4xl mx-auto">
+    <main className="p-6 max-w-4xl w-full sm:w-auto mx-auto">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
         <span className="flex flex-col items-center">
