@@ -17,14 +17,14 @@ export default function Navbar() {
       <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="flex items-center gap-2.5 font-semibold tracking-tight text-sm sm:text-base hover:opacity-85 transition-opacity"
+          className="flex items-center gap-1.5 sm:gap-2.5 font-semibold tracking-tight text-sm sm:text-base hover:opacity-85 transition-opacity"
         >
           <Image
             src="/logo.png"
             alt="Logo"
             width={32}
             height={32}
-            className="h-8 w-8"
+            className="h-6 w-6 sm:h-8 sm:w-8"
           />
           <span>Time Tracker</span>
         </Link>
