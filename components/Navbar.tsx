@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -18,14 +19,13 @@ export default function Navbar() {
           href="/"
           className="flex items-center gap-2.5 font-semibold tracking-tight text-sm sm:text-base hover:opacity-85 transition-opacity"
         >
-          <span
-            aria-hidden="true"
-            className="flex items-end gap-0.5 h-5 w-5 rounded-md bg-gray-500/10 border border-gray-500/20 p-1"
-          >
-            <span className="w-1 h-full rounded-[1px] bg-[#22c55e]" />
-            <span className="w-1 h-2/3 rounded-[1px] bg-[#9ca3af]" />
-            <span className="w-1 h-1/2 rounded-[1px] bg-[#ef4444]" />
-          </span>
+          <Image
+            src="/logo.png"
+            alt="Logo"
+            width={32}
+            height={32}
+            className="h-8 w-8"
+          />
           <span>Time Tracker</span>
         </Link>
 

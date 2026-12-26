@@ -118,7 +118,7 @@ export default function Home() {
   return (
     <main className="p-6 max-w-4xl w-full sm:w-auto mx-auto">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold mb-4">Time Tracker</h1>
+        <h1 className="text-2xl font-bold mb-4">Track Your Life</h1>
         <span className="flex flex-col items-center">
           <span className="text-xl font-mono">{now > 0 ? fmtLeft(now) : "--:--:--"}</span>
           <span className="text-sm text-gray-500">Time Left In Day</span>
