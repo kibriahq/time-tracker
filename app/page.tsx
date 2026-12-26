@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { eventBarchartFormatter } from "@/utils/event-barchart-formatter";
 
 type Event = { id: string; type: string; started_at: string; ended_at: string | null; event_date: string };
 type Hourly = {
@@ -27,8 +28,12 @@ export default function Home() {
       const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
       setActive(a);
       const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
-      if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
-        setHours(data);
+      const formattedData = eventBarchartFormatter(data);
+      
+      if (Array.isArray(data)) {
+        if (Array.isArray(formattedData) && formattedData.length === 24 && formattedData.every((h: Hourly) => typeof h.hour === "number")) {
+          setHours(formattedData);
+        }
       }
     };
     load();
@@ -116,7 +121,7 @@ export default function Home() {
           </span>
         ))}
         <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded bg-linear-to-br from-[#22c55e] via-[#9ca3af] to-[#ef4444]"/>
+          <span className="inline-block w-3 h-3 rounded bg-linear-to-br from-[#22c55e] via-[#9ca3af] to-[#ef4444]" />
           Total: {fmt(TYPES.reduce((s, t) => s + sum(t), 0))}
         </span>
       </div>
