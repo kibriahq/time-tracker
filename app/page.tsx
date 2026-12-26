@@ -27,6 +27,7 @@ const fmtClock = (iso: string) =>
   });
 
 const fmtSegDuration = (minutes: number) => {
+  if (minutes <= 0) return "0m";
   if (minutes < 1) return `${Math.max(1, Math.round(minutes * 60))}s`;
   return `${minutes.toFixed(0)}m`;
 };
@@ -88,27 +89,50 @@ function TimelineTooltip({ active, payload }: TimelineTooltipProps) {
       {row.segments.length === 0 ? (
         <div style={{ color: "#6b7280", fontSize: 13 }}>No events</div>
       ) : (
-        <div className="flex flex-col gap-1">
-          {row.segments.map((seg, i) => (
-            <div
-              key={`${seg.startedAt}-${seg.type}-${i}`}
-              className="flex items-center justify-between gap-4"
-              style={{ color: "#f9fafb", fontSize: 13 }}
-            >
-              <span className="flex items-center gap-1.5">
+        <>
+          <div
+            className="flex items-center gap-3"
+            style={{
+              borderBottom: "1px solid #374151",
+              paddingBottom: 6,
+              marginBottom: 6,
+              fontSize: 12,
+              color: "#e5e7eb",
+            }}
+          >
+            {TYPES.map((t) => (
+              <span key={t} className="flex items-center gap-1 whitespace-nowrap">
                 <span
-                  className="inline-block w-2 h-2 rounded-full shrink-0"
-                  style={{ background: COLORS[seg.type] }}
+                  className="inline-block w-2 h-2 rounded-sm shrink-0"
+                  style={{ background: COLORS[t] }}
                 />
-                <span>{LABELS[seg.type]}</span>
-                <span style={{ color: "#9ca3af", fontSize: 12 }}>
-                  {fmtClock(seg.startedAt)} - {fmtClock(seg.endedAt)}
-                </span>
+                <span style={{ color: "#9ca3af" }}>{LABELS[t]}:</span>
+                <span className="font-mono">{fmtSegDuration(row[t])}</span>
               </span>
-              <span className="font-mono text-xs">{fmtSegDuration(seg.duration)}</span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1">
+            {row.segments.map((seg, i) => (
+              <div
+                key={`${seg.startedAt}-${seg.type}-${i}`}
+                className="flex items-center justify-between gap-4"
+                style={{ color: "#f9fafb", fontSize: 13 }}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className="inline-block w-2 h-2 rounded-full shrink-0"
+                    style={{ background: COLORS[seg.type] }}
+                  />
+                  <span>{LABELS[seg.type]}</span>
+                  <span style={{ color: "#9ca3af", fontSize: 12 }}>
+                    {fmtClock(seg.startedAt)} - {fmtClock(seg.endedAt)}
+                  </span>
+                </span>
+                <span className="font-mono text-xs">{fmtSegDuration(seg.duration)}</span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
