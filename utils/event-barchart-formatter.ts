@@ -33,8 +33,9 @@ const HOUR = 3600_000;
 export function eventBarchartFormatter(
   events: Event[],
   currentNow: Date = new Date(),
+  customDayStart?: Date,
 ): Hourly[] {
-  const dayStart = getDhakaDayStart(currentNow);
+  const dayStart = customDayStart ?? getDhakaDayStart(currentNow);
   const dayStartMs = dayStart.getTime();
   const dayEndMs = dayStartMs + 24 * HOUR;
   const nowMs = currentNow.getTime();
