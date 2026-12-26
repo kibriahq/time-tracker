@@ -1,51 +1,97 @@
-import { start, now } from "@/utils/time";
+import { getDhakaDayStart, TZ } from "@/utils/time";
 
-type EventType = "productive" | "personal" | "waste";
+export type EventType = "productive" | "personal" | "waste";
 
 type Event = {
-  id: bigint;
+  id: bigint | string;
   type: EventType;
-  started_at: Date;
-  ended_at: Date | null;
+  started_at: Date | string;
+  ended_at: Date | string | null;
 };
 
-export function eventBarchartFormatter(events: Event[]) {
-  const minutes = Array.from({ length: 24 }, () => ({
+export type EventSegment = {
+  type: EventType;
+  startMin: number;
+  endMin: number;
+  duration: number;
+  startedAt: string;
+  endedAt: string;
+};
+
+export type Hourly = {
+  hour: number;
+  date?: string;
+  productive: number;
+  personal: number;
+  waste: number;
+  maxEnd: number;
+  segments: EventSegment[];
+};
+
+const HOUR = 3600_000;
+
+export function eventBarchartFormatter(
+  events: Event[],
+  currentNow: Date = new Date(),
+): Hourly[] {
+  const dayStart = getDhakaDayStart(currentNow);
+  const dayStartMs = dayStart.getTime();
+  const dayEndMs = dayStartMs + 24 * HOUR;
+  const nowMs = currentNow.getTime();
+
+  const totals = Array.from({ length: 24 }, () => ({
     productive: 0,
     personal: 0,
     waste: 0,
   }));
-
-  const HOUR = 3600_000;
-  const nowMs = now.getTime();
+  const segments: EventSegment[][] = Array.from({ length: 24 }, () => []);
+  const maxEnds = Array.from({ length: 24 }, () => 0);
 
   for (const ev of events) {
-    const startMs = Math.max(
-      new Date(ev.started_at).getTime(),
-      start.getTime(),
-    );
+    const startMs = Math.max(new Date(ev.started_at).getTime(), dayStartMs);
     const endMs = Math.min(
       ev.ended_at ? new Date(ev.ended_at).getTime() : nowMs,
       nowMs,
+      dayEndMs,
     );
 
     let cursor = startMs;
     while (cursor < endMs) {
-      // "start" is Dhaka midnight, so the offset from it gives the local hour
-      const hour = Math.floor((cursor - start.getTime()) / HOUR);
-      const hourEnd = start.getTime() + (hour + 1) * HOUR;
+      // "dayStart" is Dhaka midnight, so the offset from it gives the local hour
+      const hour = Math.floor((cursor - dayStartMs) / HOUR);
+      if (hour < 0 || hour >= 24) break;
+
+      const hourStart = dayStartMs + hour * HOUR;
+      const hourEnd = hourStart + HOUR;
       const next = Math.min(hourEnd, endMs);
 
-      minutes[hour][ev.type] += (next - cursor) / 60000;
+      const startMin = (cursor - hourStart) / 60000;
+      const endMin = (next - hourStart) / 60000;
+      const duration = endMin - startMin;
+
+      if (duration > 0) {
+        totals[hour][ev.type] += duration;
+        segments[hour].push({
+          type: ev.type,
+          startMin,
+          endMin,
+          duration,
+          startedAt: new Date(cursor).toISOString(),
+          endedAt: new Date(next).toISOString(),
+        });
+        maxEnds[hour] = Math.max(maxEnds[hour], endMin);
+      }
       cursor = next;
     }
   }
 
-  return minutes.map((m, hour) => ({
+  return totals.map((m, hour) => ({
     hour,
-    date: new Date(start.getTime() + hour * 3600_000).toLocaleString("en-US", {
-      timeZone: "Asia/Dhaka",
+    date: new Date(dayStartMs + hour * HOUR).toLocaleString("en-US", {
+      timeZone: TZ,
     }),
     ...m,
+    maxEnd: maxEnds[hour],
+    segments: segments[hour].sort((a, b) => a.startMin - b.startMin),
   }));
 }

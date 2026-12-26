@@ -1,23 +1,27 @@
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 
-const TZ = "Asia/Dhaka";
+export const TZ = "Asia/Dhaka";
+
+export function getDhakaDayStart(date: Date = new Date()): Date {
+  const dhakaDate = toZonedTime(date, TZ);
+
+  return fromZonedTime(
+    new Date(
+      dhakaDate.getFullYear(),
+      dhakaDate.getMonth(),
+      dhakaDate.getDate(),
+      0,
+      0,
+      0,
+      0,
+    ),
+    TZ,
+  );
+}
 
 export const now = new Date();
 
-const dhakaDate = toZonedTime(now, TZ);
-
-export const start = fromZonedTime(
-  new Date(
-    dhakaDate.getFullYear(),
-    dhakaDate.getMonth(),
-    dhakaDate.getDate(),
-    0,
-    0,
-    0,
-    0,
-  ),
-  TZ,
-);
+export const start = getDhakaDayStart(now);
 
 
 // const start = new Date(toZonedTime(now, TZ).setHours(0, 0, 0, 0));

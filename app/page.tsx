@@ -1,52 +1,162 @@
 "use client";
-import { useEffect, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { eventBarchartFormatter } from "@/utils/event-barchart-formatter";
+import { useCallback, useEffect, useState } from "react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, type BarShapeProps } from "recharts";
+import { eventBarchartFormatter, type EventType, type Hourly } from "@/utils/event-barchart-formatter";
+import { TZ } from "@/utils/time";
 import useAuth from "@/hooks/useAuth";
 
 type Event = { id: string; type: string; started_at: string; ended_at: string | null; event_date: string };
-type Hourly = {
-  hour: number;
-  date?: string;
-  productive: number;
-  personal: number;
-  waste: number;
+
+const TYPES: readonly EventType[] = ["productive", "personal", "waste"];
+const COLORS: Record<EventType, string> = { productive: "#22c55e", personal: "#9ca3af", waste: "#ef4444" };
+const LABELS: Record<EventType, string> = { productive: "Productive", personal: "Personal", waste: "Waste" };
+
+const fmtClock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", {
+    timeZone: TZ,
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+const fmtSegDuration = (minutes: number) => {
+  if (minutes < 1) return `${Math.max(1, Math.round(minutes * 60))}s`;
+  return `${minutes.toFixed(0)}m`;
 };
 
-const TYPES = ["productive", "personal", "waste"] as const;
-const COLORS: Record<string, string> = { productive: "#22c55e", personal: "#9ca3af", waste: "#ef4444" };
-const LABELS: Record<string, string> = { productive: "Productive", personal: "Personal", waste: "Waste" };
+function TimelineBarShape({ x, y, width, height, payload }: BarShapeProps) {
+  const row = payload as Hourly | undefined;
+  if (!row || !row.maxEnd || !row.segments.length || width <= 0 || height <= 0) {
+    return null;
+  }
+
+  const baseBottom = y + height;
+
+  return (
+    <g>
+      {row.segments.map((seg, i) => {
+        const segTop = baseBottom - (seg.endMin / row.maxEnd) * height;
+        const segBottom = baseBottom - (seg.startMin / row.maxEnd) * height;
+        const segHeight = segBottom - segTop;
+        if (segHeight <= 0) return null;
+
+        return (
+          <rect
+            key={`${seg.startedAt}-${seg.type}-${i}`}
+            x={x}
+            y={segTop}
+            width={width}
+            height={segHeight}
+            fill={COLORS[seg.type]}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+type TimelineTooltipProps = {
+  active?: boolean;
+  payload?: ReadonlyArray<{ payload?: Hourly }>;
+};
+
+function TimelineTooltip({ active, payload }: TimelineTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+
+  return (
+    <div
+      style={{
+        backgroundColor: "#111827",
+        border: "1px solid #374151",
+        borderRadius: 8,
+        padding: "8px 12px",
+        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
+      }}
+    >
+      <div style={{ color: "#9ca3af", fontSize: 12, marginBottom: 4 }}>
+        {row.date ?? `${row.hour}:00`}
+      </div>
+      {row.segments.length === 0 ? (
+        <div style={{ color: "#6b7280", fontSize: 13 }}>No events</div>
+      ) : (
+        <div className="flex flex-col gap-1">
+          {row.segments.map((seg, i) => (
+            <div
+              key={`${seg.startedAt}-${seg.type}-${i}`}
+              className="flex items-center justify-between gap-4"
+              style={{ color: "#f9fafb", fontSize: 13 }}
+            >
+              <span className="flex items-center gap-1.5">
+                <span
+                  className="inline-block w-2 h-2 rounded-full shrink-0"
+                  style={{ background: COLORS[seg.type] }}
+                />
+                <span>{LABELS[seg.type]}</span>
+                <span style={{ color: "#9ca3af", fontSize: 12 }}>
+                  {fmtClock(seg.startedAt)} - {fmtClock(seg.endedAt)}
+                </span>
+              </span>
+              <span className="font-mono text-xs">{fmtSegDuration(seg.duration)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const fetchDashboardData = async () => {
+  const [activeEvent, rawEvents] = await Promise.all([
+    fetch("/api/events/active").then((r) => r.json()).catch(() => null),
+    fetch("/api/hourly").then((r) => r.json()).catch(() => []),
+  ]);
+  const formatted = Array.isArray(rawEvents) ? eventBarchartFormatter(rawEvents) : null;
+  return { activeEvent, formatted };
+};
 
 export default function Home() {
   const [active, setActive] = useState<Event | null>(null);
   const [hours, setHours] = useState<Hourly[]>(() =>
-    Array.from({ length: 24 }, (_, h) => ({ hour: h, productive: 0, personal: 0, waste: 0 })),
+    Array.from({ length: 24 }, (_, h) => ({
+      hour: h,
+      productive: 0,
+      personal: 0,
+      waste: 0,
+      maxEnd: 0,
+      segments: [],
+    })),
   );
   const [now, setNow] = useState(0);
 
   useAuth();
 
-  useEffect(() => {
-    const load = async () => {
-      const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
-      setActive(a);
-      const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
-      const formattedData = eventBarchartFormatter(data);
-
-      if (Array.isArray(data)) {
-        if (Array.isArray(formattedData) && formattedData.length === 24 && formattedData.every((h: Hourly) => typeof h.hour === "number")) {
-          setHours(formattedData);
-        }
+  const applyDashboardData = useCallback(
+    ({ activeEvent, formatted }: Awaited<ReturnType<typeof fetchDashboardData>>) => {
+      setActive(activeEvent);
+      if (formatted && formatted.length === 24 && formatted.every((h) => typeof h.hour === "number")) {
+        setHours(formatted);
       }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      void fetchDashboardData().then((result) => {
+        if (!cancelled) applyDashboardData(result);
+      });
     };
     load();
     const refreshTimer = setInterval(load, 60 * 1000);
     const clockTimer = setInterval(() => setNow(Date.now()), 1000);
     return () => {
+      cancelled = true;
       clearInterval(refreshTimer);
       clearInterval(clockTimer);
     };
-  }, []);
+  }, [applyDashboardData]);
 
   const press = async (type: string) => {
     const res = await fetch("/api/events", {
@@ -55,19 +165,11 @@ export default function Home() {
       body: JSON.stringify({ type }),
     });
     setActive(await res.json());
-    const load = async () => {
-      const a = await fetch("/api/events/active").then((r) => r.json()).catch(() => null);
-      setActive(a);
-      const data = await fetch("/api/hourly").then((r) => r.json()).catch(() => []);
-      if (Array.isArray(data) && data.length === 24 && data.every((h: Hourly) => typeof h.hour === "number")) {
-        setHours(data);
-      }
-    };
-    void load();
+    void fetchDashboardData().then(applyDashboardData);
   };
 
   const elapsed = active ? Math.floor((now - new Date(active.started_at).getTime()) / 1000) : 0;
-  const sum = (t: string) => hours.reduce((s, h) => s + (Number((h as Record<string, unknown>)[t]) || 0), 0);
+  const sum = (t: EventType) => hours.reduce((s, h) => s + (Number(h[t]) || 0), 0);
 
   const fmtLeft = (ts: number) => {
     const end = new Date();
@@ -107,7 +209,7 @@ export default function Home() {
       </div>
       <div className="mb-4 flex items-center gap-2">
         <p>Active: {active ? `${active.type} - ${fmtActive(elapsed)}` : "none"}</p>
-        <div className={`h-2 w-2 rounded-full`} style={{ background: active ? COLORS[active.type] : "none" }}></div>
+        <div className={`h-2 w-2 rounded-full`} style={{ background: active ? COLORS[active.type as EventType] : "none" }}></div>
       </div>
       <div className="grid grid-cols-3 sm:flex gap-2 mb-6">
         {TYPES.map((t) => (
@@ -141,30 +243,12 @@ export default function Home() {
               }}
             />
             <Tooltip
-              formatter={(v) => `${Number(v).toFixed(0)}m`}
-              labelFormatter={(l) => {
-                const d = (hours.find((h) => h.hour === Number(l)) as Hourly | undefined)?.date;
-                return d ?? `${l}:00`;
-              }}
-              itemSorter={(item) => TYPES.indexOf(item.dataKey as (typeof TYPES)[number])}
-              contentStyle={{
-                backgroundColor: "#111827",
-                border: "1px solid #374151",
-                borderRadius: 8,
-                padding: "8px 12px",
-                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
-              }}
-              // Title text
-              labelStyle={{ color: "#9ca3af", fontSize: 12, marginBottom: 4 }}
-              // Value rows
-              itemStyle={{ color: "#f9fafb", fontSize: 14, padding: 0 }}
+              content={TimelineTooltip}
               // Hover highlight behind the bar (for LineChart use: { stroke: "#6b7280" })
               cursor={{ fill: "rgba(107, 114, 128, 0.15)" }}
             />
             <YAxis domain={[0, 60]} />
-            {TYPES.map((t) => (
-              <Bar key={t} dataKey={t} stackId="a" fill={COLORS[t]} name={LABELS[t]} />
-            ))}
+            <Bar dataKey="maxEnd" shape={TimelineBarShape} />
           </BarChart>
         </ResponsiveContainer>
       </div>
