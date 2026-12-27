@@ -298,7 +298,7 @@ export default function Reports() {
               onChange={(e) => {
                 if (e.target.value) jumpToDate(`${e.target.value}-01`);
               }}
-              className="px-2 py-1 text-sm rounded border border-gray-500/30 bg-transparent"
+              className="px-2 py-1 text-sm rounded border border-gray-500/30 bg-transparent dark:scheme-dark scheme-light"
               aria-label="Select month"
             />
           ) : (
@@ -309,7 +309,7 @@ export default function Reports() {
               onChange={(e) => {
                 if (e.target.value) jumpToDate(e.target.value);
               }}
-              className="px-2 py-1 text-sm rounded border border-gray-500/30 bg-transparent"
+              className="px-2 py-1 text-sm rounded border border-gray-500/30 bg-transparent dark:scheme-dark scheme-light"
               aria-label="Select date"
             />
           )}
